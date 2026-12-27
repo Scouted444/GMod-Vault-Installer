@@ -38,6 +38,7 @@ SolidCompression=yes
 SetupWindowTitle=GMod Vault
 WelcomeLabel1=Install GMod Vault
 WelcomeLabel2=Put addons, maps, dupes and saves into Garry's Mod with one click, and switch them off or remove them whenever you like.%n%nIt installs just for you and doesn't need admin rights.
+ClickNext=Press Install to start.
 FinishedHeadingLabel=GMod Vault is ready
 FinishedLabel=Press Install to GMod on the website, or drop any file onto the app.
 FinishedLabelNoIcons=Press Install to GMod on the website, or drop any file onto the app.

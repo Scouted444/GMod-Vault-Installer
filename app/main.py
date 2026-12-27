@@ -26,24 +26,24 @@ STYLE = """
 * { font-family: 'Vault Grotesk'; color: #14171a; }
 QWidget#root, QScrollArea, QWidget#list { background: #ffffff; border: 0; }
 QWidget#side { background: #1173e6; }
-QPushButton { font-size: 15px; font-weight: 700; border: 0; border-radius: 9px; padding: 0 18px; min-height: 42px; background: #f0f2f4; }
+QPushButton { font-size: 15px; font-weight: 700; border: 2px solid transparent; border-radius: 9px; padding: 0 16px; min-height: 38px; background: #f0f2f4; }
 QPushButton:hover { background: #e4e7ea; }
 QPushButton:pressed { background: #d8dce0; }
-QPushButton:focus { border: 2px solid #7ab6ff; }
+QPushButton:focus { border-color: #7ab6ff; }
 QPushButton:disabled { color: #ffffff; background: #b9c2ca; }
 QPushButton[kind="go"] { background: #1173e6; color: #ffffff; }
 QPushButton[kind="go"]:hover { background: #0a58b8; }
 QPushButton[kind="go"]:disabled { background: #b9c2ca; }
-QPushButton[kind="white"] { background: #ffffff; min-height: 48px; font-size: 16px; }
+QPushButton[kind="white"] { background: #ffffff; min-height: 44px; font-size: 16px; }
 QPushButton[kind="white"]:hover { background: #e7f0fc; }
 QPushButton[kind="white"]:disabled { background: rgba(255,255,255,70); color: #ffffff; }
-QPushButton[kind="side"] { background: transparent; color: #ffffff; text-align: left; padding: 0 12px; font-size: 15px; min-height: 40px; }
+QPushButton[kind="side"] { background: transparent; color: #ffffff; text-align: left; padding: 0 10px; font-size: 15px; min-height: 36px; }
 QPushButton[kind="side"]:hover { background: rgba(3,40,96,70); }
 QPushButton[kind="danger"] { background: #c22b1d; color: #ffffff; }
 QPushButton[kind="danger"]:hover { background: #a02114; }
-QPushButton[kind="icon"] { background: transparent; padding: 0; min-width: 38px; max-width: 38px; min-height: 38px; }
+QPushButton[kind="icon"] { background: transparent; padding: 0; min-width: 34px; max-width: 34px; min-height: 34px; }
 QPushButton[kind="icon"]:hover { background: #f0f2f4; }
-QPushButton[kind="link"] { background: transparent; color: #5d656c; padding: 0; min-height: 26px; text-align: left; }
+QPushButton[kind="link"] { background: transparent; color: #5d656c; padding: 0; margin-left: -2px; min-height: 24px; text-align: left; }
 QPushButton[kind="link"]:hover { color: #14171a; }
 QLineEdit { font-size: 15px; border: 1px solid #c5cbd0; border-radius: 9px; padding: 0 14px; min-height: 40px; background: #ffffff; selection-background-color: #1173e6; }
 QLineEdit:focus { border: 2px solid #1173e6; padding: 0 13px; }
@@ -328,6 +328,7 @@ class Sheet(QWidget):
         if self.busy:
             return
         self.hide()
+        self.parentWidget().setFocus()
         fn, self.on_close = self.on_close, None
         if fn:
             fn()
@@ -350,6 +351,7 @@ class Window(QWidget):
         self.resize(1000, 680)
         self.setMinimumSize(840, 580)
         self.setAcceptDrops(True)
+        self.setFocusPolicy(Qt.StrongFocus)     # so no button looks picked when the app opens
         self.lib = core.Library()
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(1)
@@ -389,6 +391,7 @@ class Window(QWidget):
         self.veil = Veil(self)
         self.toast = Toast(self)
         self.draw()
+        self.setFocus()
         if getattr(sys, "frozen", False):
             self.run(self.net, lambda t: core.newer_version(VERSION), self.offer_update)
 
