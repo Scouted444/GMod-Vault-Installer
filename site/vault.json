@@ -1,0 +1,6 @@
+{
+  "supabaseUrl": "",
+  "supabaseKey": "",
+  "installer": "https://github.com/Scouted444/GMod-Vault-Installer/releases/latest/download/GMod-Vault-Setup.exe",
+  "demo": false
+}

@@ -1,0 +1,81 @@
+name: Windows app
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'packaging/**', '.github/workflows/windows-app.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r packaging/requirements.txt
+      - run: python -W ignore app/tests/test_core.py
+
+      - name: Build the app
+        run: |
+          Set-Content -NoNewline app/version.txt "3.0.${{ github.run_number }}"
+          pyinstaller --noconfirm --distpath out --workpath work packaging/gmodvault.spec
+
+      - name: Build the setup file
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=3.0.${{ github.run_number }}" packaging\setup.iss
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Take a picture of the setup window
+        continue-on-error: true
+        run: |
+          mkdir pictures | Out-Null
+          Start-Process out\GMod-Vault-Setup.exe
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $b.Save("$pwd\pictures\setup.png")
+          Get-Process GMod-Vault-Setup* | Stop-Process -Force
+
+      - name: Install it, use it, uninstall it
+        run: |
+          $setup = Start-Process out\GMod-Vault-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($setup.ExitCode) { throw "Setup failed with $($setup.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\GMod Vault"
+          $exe = "$dir\GMod Vault.exe"
+          if (!(Test-Path $exe)) { throw 'The app was not installed' }
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\GMod Vault.lnk")) { throw 'No Start menu entry' }
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\gmodvault\shell\open\command').'(default)'
+          if ($cmd -ne "`"$exe`" `"%1`"") { throw "Links open with: $cmd" }
+          $run = Start-Process $exe -ArgumentList '--check', "`"$pwd\check`"" -Wait -PassThru
+          Get-Content check\result.txt
+          Copy-Item check\*.png pictures -ErrorAction SilentlyContinue
+          if ($run.ExitCode) { throw 'The app failed its self-check' }
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $exe); $i++) { Start-Sleep 1 }
+          if (Test-Path $exe) { throw 'Uninstall left the app behind' }
+          if (Test-Path 'HKCU:\Software\Classes\gmodvault') { throw 'Uninstall left the link handler behind' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: pictures }
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: out/GMod-Vault-Setup.exe }
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: setup }
+      - run: gh release create "v3.0.${{ github.run_number }}" GMod-Vault-Setup.exe --target "${{ github.sha }}" --title "GMod Vault 3.0.${{ github.run_number }}" --notes "Download GMod-Vault-Setup.exe and run it. Windows may say it doesn't recognize the app, because it isn't signed. Choose More info, then Run anyway."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
